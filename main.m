@@ -13,7 +13,7 @@ figure;
 plot(sigPower); % TODO: Add time
 title('Normalized Signal Power');
 xlabel('Time (s)');
-ylabel('Power (W)');
+ylabel('Power (W)'); % TODO: Units
 
 %% 2. Single-Frame Power Spectrum
 frameData = [1];
