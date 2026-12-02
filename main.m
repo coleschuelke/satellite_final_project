@@ -2,7 +2,13 @@ clear vars; close all; clc;
 
 %% Script which produces all required outputs when run
 
+params = params('my_file.bin');
+
+% Load Data
+
+
 %% 1. Normalized Signal Power
+
 
 %% 2. Single-Frame Power Spectrum
 
