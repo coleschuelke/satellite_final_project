@@ -57,6 +57,8 @@ ylabel('Power (dB)');
 
 
 %% 3. Correlation and CFO Estimation
+betaVals = -2:1e-5:2;
+exp_mat = exp(1j*2*pi*betaVals.*Fchannel.*tVec);
 
 %% 4. Frame-by-Frame Acquisition
 
