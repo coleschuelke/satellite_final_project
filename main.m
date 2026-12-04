@@ -63,23 +63,19 @@ corrData = data(fidx:(fidx+length(ss)));
 corrTime = tVec(fidx:(fidx+length(ss)));
 betaVals = -2e-5:1e-6:2e-5;
 
-corrVals = zeros(size(betaVals));
-chunkSize = 5000;
 nfft = 2^nextpow2(2*length(data) -1);
 
-for idx = 1:chunkSize:length(betaVals)
-    endIdx = min(idx+chunkSize-1, length(betaVals));
-    bChunk = betaVals(idx:endIdx);
+shifted = data .* exp(1j * 2 * pi * Fchannel * tVec .* betaVals);
+xc = ifft(fft(shifted, nfft) .* conj(fft(ss, nfft)), nfft);
 
-    shifted = data .* exp(1j * 2 * pi * Fchannel * tVec .* bChunk);
-    xc = ifft(fft(shifted, nfft) .* conj(fft(ss, nfft)), nfft);
-
-    corrVals(idx:endIdx) = max(xc, [], 1);
-end
+corrVals = max(xc, [], 1);
 
 
 figure;
 plot(betaVals, abs(corrVals));
+title('CFO Estimation');
+xlabel('Beta');
+ylabel('Max Correlation Value');
 %% 4. Frame-by-Frame Acquisition
 
 %% 5. Estimate complex noise values
