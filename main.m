@@ -64,20 +64,104 @@ corrTime = tVec(fidx:(fidx+length(ss)));
 betaVals = -2e-5:1e-6:2e-5;
 
 nfft = 2^nextpow2(2*length(data) -1);
+corrVals = zeros(size(betaVals));
+chunkSize = 20;
 
-shifted = data .* exp(1j * 2 * pi * Fchannel * tVec .* betaVals);
-xc = ifft(fft(shifted, nfft) .* conj(fft(ss, nfft)), nfft);
+for idx = 1:chunkSize:length(betaVals)
+    endIdx = min(idx+chunkSize-1, length(betaVals));
+    bChunk = betaVals(idx:endIdx);
 
-corrVals = max(xc, [], 1);
+    LRs = functions.coarseAdjustLR(bChunk, Fchannel, 1/sl.Fs);
+    xc = ifft(fft(data, nfft) .* conj(fft(LRs, nfft)), nfft);
+
+    corrVals(idx:endIdx) = max(xc, [], 1);
+end
+
+[~, maxIdx] = max(corrVals);
 
 
 figure;
+hold on;
 plot(betaVals, abs(corrVals));
+xline(betaVals(maxIdx), 'r--');
 title('CFO Estimation');
 xlabel('Beta');
 ylabel('Max Correlation Value');
 %% 4. Frame-by-Frame Acquisition
+% First, plot coarse acquisition ambuiguity function for a single frame
+% For coarse acquisition we will ignore signal spreading effects of CFO for
+% comuputational efficiency
 
+% Correlate with enough signal to cold acquire
+acqFrames = 5; % Frames worth of data
+acqSamps = acqFrames * sl.Nspf;
+acqData = data(1:acqSamps);
+
+betaVals = -2e-5:1e-6:2e-5;
+
+nfft = 2^nextpow2(2*length(acqData)-1);
+ambVals = zeros(length(betaVals), nfft);
+chunkSize = 20;
+
+for idx = 1:chunkSize:length(betaVals)
+    endIdx = min(idx+chunkSize-1, length(betaVals));
+    bChunk = betaVals(idx:endIdx);
+
+    LRs = functions.coarseAdjustLR(bChunk, Fchannel, 1/sl.Fs);
+    xc = ifft(fft(acqData, nfft) .* conj(fft(LRs, nfft)), nfft);
+
+    ambVals(idx:endIdx, :) = xc.';
+end
+
+% Plot the 2D ambiguity surface
+% Take magnitude (ambiguity surface is typically |xc| or |xc|^2)
+Z = abs(ambVals);
+dsFactor = 50;
+nBins = floor(nfft / dsFactor);
+Z_ds = squeeze(max(reshape(Z(:, 1:nBins*dsFactor), size(Z,1), dsFactor, nBins), [], 2));
+lags = ((0:nBins-1) * dsFactor + dsFactor/2) / sl.Fs;
+
+[X, Y] = meshgrid(lags, betaVals);
+figure;
+surf(X, Y, Z_ds, 'EdgeColor', 'none');
+view(2); colorbar;
+xlabel('Delay / Lag (s)'); ylabel('\beta'); zlabel('Correlation Magnitude');
+
+% Find global peak and its lag (column) index
+[~, maxLinearIdx] = max(Z(:));
+[~, peakLagIdx] = ind2sub(size(Z), maxLinearIdx);
+
+% Define symmetric window around the peak (e.g., +/- 500 samples)
+halfWin = 500; 
+relIdx = -halfWin:halfWin;
+
+% Circularly wrap indices to handle peaks near index 1 or nfft
+winIdx = mod(peakLagIdx + relIdx - 1, nfft) + 1;
+Z_win = Z(:, winIdx);
+
+% Relative lag axis centered at 0 (in seconds, or use relIdx for samples)
+relLags = relIdx / sl.Fs; 
+[X, Y] = meshgrid(relLags, betaVals);
+
+% Plot centered 3D surface
+figure;
+surf(X, Y, Z_win, 'EdgeColor', 'none');
+view(2);
+axis tight;
+colorbar;
+
+xlabel('Relative Delay from Peak (s)');
+ylabel('\beta (Doppler / Scale factor)');
+zlabel('Correlation Magnitude');
+title(sprintf('Centered Ambiguity Surface (Peak at lag %d)', peakLagIdx));
+
+
+
+% Find first signal above the threshold 
+
+% Perform small-grid coarse timing and CFO estimation
+
+% Repeat for all present frames 
 %% 5. Estimate complex noise values
 
 %% 6. Signal Detection
