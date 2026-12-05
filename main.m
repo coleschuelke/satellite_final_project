@@ -58,35 +58,8 @@ ylabel('Power (dB)');
 
 
 %% 3. Correlation and CFO Estimation
-ss = [functions.genPss(); functions.genSss();];
-corrData = data(fidx:(fidx+length(ss)));
-corrTime = tVec(fidx:(fidx+length(ss)));
-betaVals = -2e-5:1e-6:2e-5;
-
-nfft = 2^nextpow2(2*length(data) -1);
-corrVals = zeros(size(betaVals));
-chunkSize = 20;
-
-for idx = 1:chunkSize:length(betaVals)
-    endIdx = min(idx+chunkSize-1, length(betaVals));
-    bChunk = betaVals(idx:endIdx);
-
-    LRs = functions.coarseAdjustLR(bChunk, Fchannel, 1/sl.Fs);
-    xc = ifft(fft(data, nfft) .* conj(fft(LRs, nfft)), nfft);
-
-    corrVals(idx:endIdx) = max(xc, [], 1);
-end
-
-[~, maxIdx] = max(corrVals);
 
 
-figure;
-hold on;
-plot(betaVals, abs(corrVals));
-xline(betaVals(maxIdx), 'r--');
-title('CFO Estimation');
-xlabel('Beta');
-ylabel('Max Correlation Value');
 %% 4. Frame-by-Frame Acquisition
 % First, plot coarse acquisition ambuiguity function for a single frame
 % For coarse acquisition we will ignore signal spreading effects of CFO for
@@ -101,7 +74,7 @@ betaVals = -2e-5:1e-6:2e-5;
 
 nfft = 2^nextpow2(2*length(acqData)-1);
 ambVals = zeros(length(betaVals), nfft);
-chunkSize = 20;
+chunkSize = 100;
 
 for idx = 1:chunkSize:length(betaVals)
     endIdx = min(idx+chunkSize-1, length(betaVals));
@@ -112,6 +85,18 @@ for idx = 1:chunkSize:length(betaVals)
 
     ambVals(idx:endIdx, :) = xc.';
 end
+
+cfoVals = max(ambVals, [], 2);
+[~, maxIdx] = max(cfoVals);
+
+figure;
+hold on;
+plot(betaVals, abs(cfoVals));
+xline(betaVals(maxIdx), 'r--');
+title('CFO Estimation');
+xlabel('Beta');
+ylabel('Max Correlation Value');
+
 
 % Plot the 2D ambiguity surface
 % Take magnitude (ambiguity surface is typically |xc| or |xc|^2)
@@ -127,37 +112,29 @@ surf(X, Y, Z_ds, 'EdgeColor', 'none');
 view(2); colorbar;
 xlabel('Delay / Lag (s)'); ylabel('\beta'); zlabel('Correlation Magnitude');
 
-% Find global peak and its lag (column) index
-[~, maxLinearIdx] = max(Z(:));
-[~, peakLagIdx] = ind2sub(size(Z), maxLinearIdx);
-
-% Define symmetric window around the peak (e.g., +/- 500 samples)
-halfWin = 500; 
-relIdx = -halfWin:halfWin;
-
-% Circularly wrap indices to handle peaks near index 1 or nfft
-winIdx = mod(peakLagIdx + relIdx - 1, nfft) + 1;
-Z_win = Z(:, winIdx);
-
-% Relative lag axis centered at 0 (in seconds, or use relIdx for samples)
-relLags = relIdx / sl.Fs; 
-[X, Y] = meshgrid(relLags, betaVals);
-
-% Plot centered 3D surface
-figure;
-surf(X, Y, Z_win, 'EdgeColor', 'none');
-view(2);
-axis tight;
-colorbar;
-
-xlabel('Relative Delay from Peak (s)');
-ylabel('\beta (Doppler / Scale factor)');
-zlabel('Correlation Magnitude');
-title(sprintf('Centered Ambiguity Surface (Peak at lag %d)', peakLagIdx));
-
-
-
 % Find first signal above the threshold 
+[peak, idx] = max(abs(ambVals(:)));
+[row, col] = ind2sub(size(ambVals), idx);
+
+cfoEst = betaVals(row)
+lagEst = col
+
+
+% For now we will just try to get symbols off the first frame
+% Extract the frame from the data 
+frameData = data(col:col+sl.Nspf+32);
+% Resample and correct for cfo 
+compensatedFrame = functions.coarseCompensateDoppler(frameData, sl.Fs, Fchannel, cfoEst, sl.Nspf);
+% Chunk into symbols 
+Nsym = sl.N + sl.Ng;
+figure;
+for sym_idx=0:sl.Nsympf-1
+    sym = compensatedFrame((sym_idx*Nsym)+1:(sym_idx+1)*Nsym);
+    sym = sym(sl.Ng+1:end); % remove the cyclic prefix 
+    Xmik = fft(sym);
+    scatter(real(Xmik), imag(Xmik));
+    pause;
+end
 
 % Perform small-grid coarse timing and CFO estimation
 
