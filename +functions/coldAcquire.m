@@ -1,4 +1,4 @@
-function [cfoEst,frameStart] = coldAcquire(data,nAcqFrames,betaVals,p,plotCFO,plotAmb)
+function [detected, cfoEst,frameStart] = coldAcquire(data,nAcqFrames,betaVals,p,plotCFO,plotAmb)
 %COLDACQUIRE Summary of this function goes here
 %   Detailed explanation goes here
 
@@ -59,4 +59,6 @@ end
 
 cfoEst = betaVals(row);
 frameStart = col;
+
+detected = true;
 end

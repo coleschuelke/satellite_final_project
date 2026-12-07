@@ -29,7 +29,7 @@ functions.plotSingleFramePSD(data, p);
 acqFrames = 5; % Frames worth of data
 betaVals = -2e-5:1e-6:2e-5;
 
-[cfoEst, frameStart] = functions.coldAcquire(data, acqFrames, betaVals, p, true, true);
+[detected, cfoEst, frameStart] = functions.coldAcquire(data, acqFrames, betaVals, p, true, true);
 
 % For now we will just try to get symbols off the first frame
 % Extract the frame from the data 
