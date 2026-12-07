@@ -1,13 +1,11 @@
 clear variables; close all; clc;
 
 %% Script which produces all required outputs when run
-
+play_demod = false;
 p = params('exemplar250-257.bin');
 
 % Load Data
 [tVec, data] = functions.loadData(p);
-
-
 
 %% 1. Normalized Signal Power
 functions.plotTimeDomainPower(tVec, data);
@@ -39,18 +37,20 @@ frameData = data(frameStart:frameStart+p.sl.Nspf+32); % 32 is a buffer to make s
 compensatedFrame = functions.coarseCompensateDoppler(frameData, cfoEst, p);
 % Chunk into symbols 
 syms = functions.sliceFrame(compensatedFrame, p);
-figure;
-for sym_idx=1:p.sl.Nosympf
-    sym = syms(:, sym_idx);
-    Xmik = functions.demodSymbol(sym, p);
-    scatter(real(Xmik), imag(Xmik));
-    pause;
+if play_demod
+    figure;
+    for sym_idx=1:p.sl.Nosympf
+        sym = syms(:, sym_idx);
+        Xmik = functions.demodSymbol(sym, p);
+        scatter(real(Xmik), imag(Xmik));
+        pause;
+    end
 end
-
 % Repeatedly search for and acquire subsequent transmitted frames
 
 % Repeat for all present frames 
 %% 5. Estimate complex noise values
+functions.noiseAnalysis(data, p);
 
 %% 6. Signal Detection
 

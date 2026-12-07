@@ -4,7 +4,6 @@ function plotSingleFramePSD(data, p)
 
 % Correlate to coarsely find the edge of a frame
 [s, ~] = functions.sscorr(data);
-s = s(p.Nr:end);
 fidx = find(abs(s) > 5e5, 1);
 
 frameData = data(fidx:(fidx+p.sl.Nspf));
