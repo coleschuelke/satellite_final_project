@@ -1,19 +1,24 @@
 clear variables; close all; clc;
 
-%% Script which produces all required outputs when run
-play_demod = false;
+% Setup
+playDemod = false;
+runNoiseAnalysis = false;
+
+% Initialize params
 p = params('exemplar250-257.bin');
 
 % Load Data
 [tVec, data] = functions.loadData(p);
 
+%% Noise Analysis
+if runNoiseAnalysis
+    functions.noiseAnalysis(data, p);
+end
 %% 1. Normalized Signal Power
 functions.plotTimeDomainPower(tVec, data);
 
-
 %% 2. Single-Frame Power Spectrum
 functions.plotSingleFramePSD(data, p);
-
 
 %% 3. Correlation and CFO Estimation
 
@@ -27,17 +32,17 @@ functions.plotSingleFramePSD(data, p);
 acqFrames = 5; % Frames worth of data
 betaVals = -2e-5:1e-6:2e-5;
 
-[detected, cfoEst, frameStart] = functions.coldAcquire(data, acqFrames, betaVals, p, true, true);
+[detected, frameStart, cfoEst] = functions.coldAcquire(data, acqFrames, betaVals, p, true, true);
 
 % For now we will just try to get symbols off the first frame
 % Extract the frame from the data 
-frameData = data(frameStart:frameStart+p.sl.Nspf+32); % 32 is a buffer to make sure that we get the whole signal in case of negative doppler
+frameData = functions.extractFrame(data, frameStart, p); % 32 is a buffer to make sure that we get the whole signal in case of negative doppler
 % Okay because there is a frame guard interval of ~ 1500 samples at the end of each frame
 % Resample and correct for cfo 
 compensatedFrame = functions.coarseCompensateDoppler(frameData, cfoEst, p);
 % Chunk into symbols 
 syms = functions.sliceFrame(compensatedFrame, p);
-if play_demod
+if playDemod
     figure;
     for sym_idx=1:p.sl.Nosympf
         sym = syms(:, sym_idx);
@@ -47,10 +52,24 @@ if play_demod
     end
 end
 % Repeatedly search for and acquire subsequent transmitted frames
+currentFrameStart = frameStart;
+while ~isnan(currentFrameStart)
+    if ~detected
+        continue;
+    end
+    currentFrameData = functions.extractFrame(data, currentFrameStart, p);
+    currentCompensatedFrame = functions.coarseCompensateDoppler(currentFrameData, cfoEst, p);
+    currentSyms = functions.sliceFrame(currentCompensatedFrame, p);
+    
+    fprintf('Acquiring another frame!\n');
+    [detected, currentFrameStart, cfoEst] = functions.acqNextFrame(data,currentFrameStart,cfoEst,p);
+    pause;
+end
+
 
 % Repeat for all present frames 
 %% 5. Estimate complex noise values
-functions.noiseAnalysis(data, p);
+
 
 %% 6. Signal Detection
 

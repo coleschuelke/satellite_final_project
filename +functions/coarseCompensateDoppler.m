@@ -2,8 +2,8 @@ function [compensated] = coarseCompensateDoppler(data, beta, p)
   
   Ns = length(data);
   Ts = 1/p.sl.Fs;
-  tVec = (0:(Ns-1)) * Ts; % Original time vector
-  tVec_sfo = (0:(p.sl.Nspf-1)) * Ts / (1-beta); % New time grid
+  tVec = (0:(Ns-1)).' * Ts; % Original time vector
+  tVec_sfo = (0:(p.sl.Nspf-1)).' * Ts / (1-beta); % New time grid
 
   % Resample (SFO correction)
   resampled = interp1(tVec, data, tVec_sfo, 'spline');
