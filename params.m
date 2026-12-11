@@ -8,6 +8,8 @@ classdef params < handle & dynamicprops
         ss = [functions.genPss(); functions.genSss()];
         filename;
         filepath;
+        pfa = 0.05;
+        
     end
 
 

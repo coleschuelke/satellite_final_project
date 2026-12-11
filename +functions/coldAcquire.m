@@ -5,9 +5,9 @@ function [detected,frameStart,cfoEst] = coldAcquire(data,nAcqFrames,betaVals,p,p
 nAcqSamps = nAcqFrames * p.sl.Nspf;
 acqData = data(1:nAcqSamps);
 
-nfft = 2^nextpow2(2*length(acqData)-1);
+nfft = 2^nextpow2(length(acqData)+length(p.ss)-1);
 ambVals = zeros(nfft, length(betaVals));
-chunkSize = 10;
+chunkSize = 100;
 
 for idx = 1:chunkSize:length(betaVals)
     endIdx = min(idx+chunkSize-1, length(betaVals));
@@ -17,6 +17,31 @@ for idx = 1:chunkSize:length(betaVals)
     xc = ifft(fft(acqData, nfft) .* conj(fft(LRs, nfft)), nfft);
 
     ambVals(:, idx:endIdx) = xc;
+end
+
+
+
+% Find first signal above the threshold
+pfaAdjusted = p.pfa / numel(ambVals);
+
+[detected, thresh, Z] = functions.detectSignal(ambVals,pfaAdjusted,p);
+
+if detected
+    % This is not satisfactory
+    lagVals = max(Z, [], 2);
+    firstCross = find(lagVals > thresh, 1); % Leading edge of the first peak
+
+    Z_search = Z(firstCross:min(firstCross+length(p.ss), size(Z, 1)), :);
+
+    [~, Idx] = max(Z_search(:));
+    [relLagIdx, cfoIdx] = ind2sub(size(Z_search), Idx);
+
+    cfoEst = betaVals(cfoIdx);
+    frameStart = firstCross+relLagIdx-1;
+else
+    cfoEst = NaN;
+    frameStart = NaN;
+    error("Not able to acquire signal!\n")
 end
 
 if plotCFO
@@ -33,31 +58,30 @@ if plotCFO
 end
 
 if plotAmb
-    Z = abs(ambVals);
     dsFactor = 50;
     nBins = floor(nfft / dsFactor);
     
     % Max-pool along dimension 1 (lags), yielding [nBins x length(betaVals)]
     Z_ds = squeeze(max(reshape(Z(1:nBins*dsFactor, :), dsFactor, nBins, []), [], 1));
     lags = ((0:nBins-1) * dsFactor + dsFactor/2) / p.sl.Fs;
+
+    Z_dB = 10*log10(max(Z_ds, eps));
+    thresh_dB = 10*log10(thresh);
     
     % Keep Delay on X-axis and Beta on Y-axis (transpose Z_ds to match)
     [X, Y] = meshgrid(lags, betaVals);
     figure;
-    surf(X, Y, Z_ds.', 'EdgeColor', 'none');
+    surf(X, Y, Z_dB.', 'EdgeColor', 'none');
+    hold on;
+    % Horizontal threshold plane
+    patch([lags(1) lags(end) lags(end) lags(1)], ...
+          [betaVals(1) betaVals(1) betaVals(end) betaVals(end)], ...
+          thresh_dB * ones(1, 4), ...
+          'r', 'FaceAlpha', 0.3, 'EdgeColor', 'none');
     view(2); colorbar;
     xlabel('Delay / Lag (s)'); ylabel('\beta'); zlabel('Correlation Magnitude');
+    zlim([-20 50])
+    legend('Ambiguity Surface', sprintf('Threshold (%.1f dB)', thresh_dB));
 end
 
-
-
-% Find first signal above the threshold % TODO: Turn this statistical
-% Also right now this does not necessarily find the first frame
-[~, idx] = max(abs(ambVals(:)));
-[row, col] = ind2sub(size(ambVals), idx);
-
-cfoEst = betaVals(col);
-frameStart = row;
-
-detected = true;
 end

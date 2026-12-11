@@ -1,4 +1,4 @@
-function [] = noiseAnalysis(data, p)
+function [] = noiseAnalysis(data, fitModels, p)
 %NOISEANALYSIS Summary of this function goes here
 %   Detailed explanation goes here
 
@@ -124,61 +124,65 @@ ylim([0, 1.5e4]);
 title('Side Lobes Absent');
 
 % Per-quadrature noise standard deviations (sigma_I = sigma_Q = sqrt(var/2))
-thermal_sigiq = sqrt(var(sideAbsent) / 2);
-sig_sigiq     = sqrt(var(sigPresent) / 2);
+p.thermal_sigiq = sqrt(var(sideAbsent) / 2);
+p.side_sigiq    = sqrt(var(sigAbsent) / 2);
+p.sig_sigiq     = sqrt(var(sigPresent) / 2);
 
 % --- Fit Parametric PDFs to Envelope Magnitudes ---
 magThermal = abs(sideAbsent);
 magNonDom  = abs(sigAbsent);
 magDom     = abs(sigPresent);
 
-% Fit distributions (Statistics and Machine Learning Toolbox)
-% This is human in the loop and offline so it's okay for it to be slow imo
-pdThermalRayleigh = fitdist(magThermal, 'Rayleigh');
-pdNonDomRician    = fitdist(magNonDom,  'Rician');
-pdDomRician       = fitdist(magDom,     'Rician');
-pdDomNormal       = fitdist(magDom,     'Normal'); % Useful high-SNR approximation
+if fitModels
 
-% --- Publication-Style PDF Comparison Plot ---
-figure('Color', 'w');
-tl = tiledlayout(3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
-
-% Panel 1: Purely Thermal Noise (H0)
-ax1 = nexttile;
-histogram(magThermal, 80, 'Normalization', 'pdf', ...
-    'FaceColor', [0.25 0.55 0.80], 'EdgeColor', 'none', 'FaceAlpha', 0.65);
-hold on;
-x1 = linspace(0, max(magThermal)*1.05, 500);
-plot(x1, pdf(pdThermalRayleigh, x1), 'r-', 'LineWidth', 2);
-grid on; box on;
-title(sprintf('H_0: Purely Thermal Envelope (Rayleigh Fit: \\sigma = %.1f)', pdThermalRayleigh.B));
-ylabel('Probability Density');
-legend('Empirical Histogram', sprintf('Rayleigh PDF (\\sigma = %.1f)', pdThermalRayleigh.B), 'Location', 'northeast');
-
-% Panel 2: Non-Dominant Background (Thermal + Sidelobes)
-ax2 = nexttile;
-histogram(magNonDom, 100, 'Normalization', 'pdf', ...
-    'FaceColor', [0.85 0.55 0.20], 'EdgeColor', 'none', 'FaceAlpha', 0.65);
-hold on;
-x2 = linspace(0, max(magNonDom)*1.05, 500);
-plot(x2, pdf(pdNonDomRician, x2), 'k-', 'LineWidth', 2);
-plot(x2, pdf(pdThermalRayleigh, x2), 'r--', 'LineWidth', 1.5);
-grid on; box on;
-title(sprintf('Background + Sidelobes Envelope (Rician: s = %.1f, \\sigma = %.1f)', pdNonDomRician.s, pdNonDomRician.sigma));
-ylabel('Probability Density');
-legend('Empirical Histogram', 'Rician Fit (All Non-Dom)', 'H_0 Rayleigh Reference', 'Location', 'northeast');
-
-% Panel 3: Dominant Signal Present (H1)
-ax3 = nexttile;
-histogram(magDom, 100, 'Normalization', 'pdf', ...
-    'FaceColor', [0.20 0.70 0.45], 'EdgeColor', 'none', 'FaceAlpha', 0.65);
-hold on;
-x3 = linspace(0, max(magDom)*1.05, 500);
-plot(x3, pdf(pdDomRician, x3), 'k-', 'LineWidth', 2);
-plot(x3, pdf(pdDomNormal, x3), 'b--', 'LineWidth', 1.5);
-grid on; box on;
-title(sprintf('H_1: Dominant Frame Envelope (Rician: s = %.1f, \\sigma = %.1f)', pdDomRician.s, pdDomRician.sigma));
-xlabel('Envelope Magnitude |x|');
-ylabel('Probability Density');
-legend('Empirical Histogram', 'Rician PDF', 'Gaussian Approx', 'Location', 'northeast');
+    % Fit distributions (Statistics and Machine Learning Toolbox)
+    % This is human in the loop and offline so it's okay for it to be slow imo
+    pdThermalRayleigh = fitdist(magThermal, 'Rayleigh');
+    pdNonDomRician    = fitdist(magNonDom,  'Rician');
+    pdDomRician       = fitdist(magDom,     'Rician');
+    pdDomNormal       = fitdist(magDom,     'Normal'); % Useful high-SNR approximation
+    
+    % --- Publication-Style PDF Comparison Plot ---
+    figure('Color', 'w');
+    tl = tiledlayout(3, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+    
+    % Panel 1: Purely Thermal Noise (H0)
+    ax1 = nexttile;
+    histogram(magThermal, 80, 'Normalization', 'pdf', ...
+        'FaceColor', [0.25 0.55 0.80], 'EdgeColor', 'none', 'FaceAlpha', 0.65);
+    hold on;
+    x1 = linspace(0, max(magThermal)*1.05, 500);
+    plot(x1, pdf(pdThermalRayleigh, x1), 'r-', 'LineWidth', 2);
+    grid on; box on;
+    title(sprintf('H_0: Purely Thermal Envelope (Rayleigh Fit: \\sigma = %.1f)', pdThermalRayleigh.B));
+    ylabel('Probability Density');
+    legend('Empirical Histogram', sprintf('Rayleigh PDF (\\sigma = %.1f)', pdThermalRayleigh.B), 'Location', 'northeast');
+    
+    % Panel 2: Non-Dominant Background (Thermal + Sidelobes)
+    ax2 = nexttile;
+    histogram(magNonDom, 100, 'Normalization', 'pdf', ...
+        'FaceColor', [0.85 0.55 0.20], 'EdgeColor', 'none', 'FaceAlpha', 0.65);
+    hold on;
+    x2 = linspace(0, max(magNonDom)*1.05, 500);
+    plot(x2, pdf(pdNonDomRician, x2), 'k-', 'LineWidth', 2);
+    plot(x2, pdf(pdThermalRayleigh, x2), 'r--', 'LineWidth', 1.5);
+    grid on; box on;
+    title(sprintf('Background + Sidelobes Envelope (Rician: s = %.1f, \\sigma = %.1f)', pdNonDomRician.s, pdNonDomRician.sigma));
+    ylabel('Probability Density');
+    legend('Empirical Histogram', 'Rician Fit (All Non-Dom)', 'H_0 Rayleigh Reference', 'Location', 'northeast');
+    
+    % Panel 3: Dominant Signal Present (H1)
+    ax3 = nexttile;
+    histogram(magDom, 100, 'Normalization', 'pdf', ...
+        'FaceColor', [0.20 0.70 0.45], 'EdgeColor', 'none', 'FaceAlpha', 0.65);
+    hold on;
+    x3 = linspace(0, max(magDom)*1.05, 500);
+    plot(x3, pdf(pdDomRician, x3), 'k-', 'LineWidth', 2);
+    plot(x3, pdf(pdDomNormal, x3), 'b--', 'LineWidth', 1.5);
+    grid on; box on;
+    title(sprintf('H_1: Dominant Frame Envelope (Rician: s = %.1f, \\sigma = %.1f)', pdDomRician.s, pdDomRician.sigma));
+    xlabel('Envelope Magnitude |x|');
+    ylabel('Probability Density');
+    legend('Empirical Histogram', 'Rician PDF', 'Gaussian Approx', 'Location', 'northeast');
+end
 end

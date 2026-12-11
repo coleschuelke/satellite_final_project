@@ -32,10 +32,13 @@ lagMat = data(idxGrid);
 ambVals = lagMat' * LRs;
 
 
-[~, maxIdx] = max(abs(ambVals(:)));
+[detVal, maxIdx] = max(abs(ambVals(:)));
 [row, col] = ind2sub(size(ambVals), maxIdx);
 
-detected = true; % TODO: sub H test later
+% False alarm if any values exceed the threshold
+pfaMax = p.pfa / length(ambVals(:));
+
+detected = functions.detectSignal(detVal,Nlr,pfaMax.p);
 
 if detected
     cfoEst = betaVals(col);

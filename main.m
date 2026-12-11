@@ -1,8 +1,8 @@
 clear variables; close all; clc;
 
 % Setup
-playDemod = false;
-runNoiseAnalysis = false;
+playDemod = true;
+fitNoiseModels = false;
 
 % Initialize params
 p = params('exemplar250-257.bin');
@@ -11,16 +11,13 @@ p = params('exemplar250-257.bin');
 [tVec, data] = functions.loadData(p);
 
 %% Noise Analysis
-if runNoiseAnalysis
-    functions.noiseAnalysis(data, p);
-end
+functions.noiseAnalysis(data, fitNoiseModels, p);
+
 %% 1. Normalized Signal Power
 functions.plotTimeDomainPower(tVec, data);
 
 %% 2. Single-Frame Power Spectrum
 functions.plotSingleFramePSD(data, p);
-
-%% 3. Correlation and CFO Estimation
 
 
 %% 4. Frame-by-Frame Acquisition
@@ -42,12 +39,18 @@ frameData = functions.extractFrame(data, frameStart, p); % 32 is a buffer to mak
 compensatedFrame = functions.coarseCompensateDoppler(frameData, cfoEst, p);
 % Chunk into symbols 
 syms = functions.sliceFrame(compensatedFrame, p);
+% Demod the symbols 
+XiMat = functions.demodSymbols(syms, p);
+% Equalize the symbols
+% XiMat = functions.eqFrame(XiMat);
 if playDemod
     figure;
-    for sym_idx=1:p.sl.Nosympf
-        sym = syms(:, sym_idx);
-        Xmik = functions.demodSymbol(sym, p);
+    
+    for k=1:p.sl.Nosympf
+        Xmik = XiMat(:, k)/1e5;
         scatter(real(Xmik), imag(Xmik));
+        xlim([-2, 2]);
+        ylim([-2, 2]);
         pause;
     end
 end
