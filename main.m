@@ -3,6 +3,7 @@ clear variables; close all; clc;
 % Setup
 playDemod = true;
 fitNoiseModels = false;
+plot = false;
 
 % Initialize params
 p = params('exemplar250-257.bin');
@@ -11,13 +12,13 @@ p = params('exemplar250-257.bin');
 [tVec, data] = functions.loadData(p);
 
 %% Noise Analysis
-functions.noiseAnalysis(data, fitNoiseModels, p);
+functions.noiseAnalysis(data, fitNoiseModels, plot, p);
 
 %% 1. Normalized Signal Power
-functions.plotTimeDomainPower(tVec, data);
+% functions.plotTimeDomainPower(tVec, data);
 
 %% 2. Single-Frame Power Spectrum
-functions.plotSingleFramePSD(data, p);
+% functions.plotSingleFramePSD(data, p);
 
 
 %% 4. Frame-by-Frame Acquisition
@@ -29,7 +30,7 @@ functions.plotSingleFramePSD(data, p);
 acqFrames = 5; % Frames worth of data
 betaVals = -2e-5:1e-6:2e-5;
 
-[detected, frameStart, cfoEst] = functions.coldAcquire(data, acqFrames, betaVals, p, true, true);
+[detected, frameStart, cfoEst] = functions.coldAcquire(data, acqFrames, betaVals, p, plot, plot);
 
 % For now we will just try to get symbols off the first frame
 % Extract the frame from the data 
@@ -40,15 +41,15 @@ compensatedFrame = functions.coarseCompensateDoppler(frameData, cfoEst, p);
 % Chunk into symbols 
 syms = functions.sliceFrame(compensatedFrame, p);
 % Demod the symbols 
-XiMat = functions.demodSymbols(syms, p);
+YiMat = functions.demodSymbols(syms, p);
 % Equalize the symbols
-% XiMat = functions.eqFrame(XiMat);
+YiMat = functions.eqFrame(YiMat,p);
 if playDemod
     figure;
     
     for k=1:p.sl.Nosympf
-        Xmik = XiMat(:, k)/1e5;
-        scatter(real(Xmik), imag(Xmik));
+        Ymik = YiMat(:, k);
+        scatter(real(Ymik), imag(Ymik));
         xlim([-2, 2]);
         ylim([-2, 2]);
         pause;

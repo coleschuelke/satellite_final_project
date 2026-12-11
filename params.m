@@ -9,6 +9,11 @@ classdef params < handle & dynamicprops
         filename;
         filepath;
         pfa = 0.05;
+        k = 0:1023;
+        kGutter = [0, 1, 1022, 1023];
+        kPilots = [488:495, 528:535];
+        kLoaded = setdiff(k, kGutter);
+        kInfo = setdiff(kLoaded, kPilots);
         
     end
 
@@ -27,6 +32,15 @@ classdef params < handle & dynamicprops
                 obj.addprop(s(1).subs);
             end
             [varargout{1:nargout}] = builtin('subsasgn', obj, s, val);
+        end
+
+        function d = dk(obj, k)
+            pt1 = 0:obj.sl.N/2-1;
+            pt2 = obj.sl.N/2:obj.sl.N-1;
+
+            dk = [pt1, pt2-obj.sl.N];
+            d = dk(k+1);
+
         end
     end
 end

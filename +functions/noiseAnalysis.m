@@ -1,4 +1,4 @@
-function [] = noiseAnalysis(data, fitModels, p)
+function [] = noiseAnalysis(data, fitModels, plot, p)
 %NOISEANALYSIS Summary of this function goes here
 %   Detailed explanation goes here
 
@@ -36,34 +36,36 @@ while true
     cVec = cVec(frameEnd+1:end);
     data = data(frameEnd+1:end);
 end
-figure;
-tiledlayout(3, 2);
-
-nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
-plot(abs(saved_cvec));
-yline(dom_thresh);
-title('Cross Correlation');
-
-nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
-plot(abs(saved_data));
-for idx = frameStarts
-    xline(idx, 'g')
+if plot
+    figure;
+    tiledlayout(3, 2);
+    
+    nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
+    plot(abs(saved_cvec));
+    yline(dom_thresh);
+    title('Cross Correlation');
+    
+    nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
+    plot(abs(saved_data));
+    for idx = frameStarts
+        xline(idx, 'g')
+    end
+    for idx = frameEnds
+        xline(idx, 'r')
+    end
+    ylim([0, 1.5e4]);
+    title('Full Capture');
+    
+    nexttile;         % Bottom-left
+    plot(abs(sigPresent));
+    ylim([0, 1.5e4]);
+    title('Signal Present');
+    
+    nexttile;         % Bottom-right
+    plot(abs(sigAbsent));
+    ylim([0, 1.5e4]);
+    title('Signal Absent');
 end
-for idx = frameEnds
-    xline(idx, 'r')
-end
-ylim([0, 1.5e4]);
-title('Full Capture');
-
-nexttile;         % Bottom-left
-plot(abs(sigPresent));
-ylim([0, 1.5e4]);
-title('Signal Present');
-
-nexttile;         % Bottom-right
-plot(abs(sigAbsent));
-ylim([0, 1.5e4]);
-title('Signal Absent');
 
 % Extract complete background noise estimates 
 
@@ -94,34 +96,36 @@ while true
     cVec = cVec(frameEnd+1:end);
     data2 = data2(frameEnd+1:end);
 end
-figure;
-tiledlayout(3, 2);
-
-nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
-plot(abs(saved_cvec));
-yline(side_thresh);
-title('Cross Correlation');
-
-nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
-plot(abs(sigAbsent));
-for idx = frameStarts
-    xline(idx, 'g')
+if plot
+    figure;
+    tiledlayout(3, 2);
+    
+    nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
+    plot(abs(saved_cvec));
+    yline(side_thresh);
+    title('Cross Correlation');
+    
+    nexttile([1, 2]); % Spans 1 row, 2 columns (entire top row)
+    plot(abs(sigAbsent));
+    for idx = frameStarts
+        xline(idx, 'g')
+    end
+    for idx = frameEnds
+        xline(idx, 'r')
+    end
+    ylim([0, 1.5e4]);
+    title('Full Capture');
+    
+    nexttile;         % Bottom-left
+    plot(abs(sidePresent));
+    ylim([0, 1.5e4]);
+    title('Side Lobes Present');
+    
+    nexttile;         % Bottom-right
+    plot(abs(sideAbsent));
+    ylim([0, 1.5e4]);
+    title('Side Lobes Absent');
 end
-for idx = frameEnds
-    xline(idx, 'r')
-end
-ylim([0, 1.5e4]);
-title('Full Capture');
-
-nexttile;         % Bottom-left
-plot(abs(sidePresent));
-ylim([0, 1.5e4]);
-title('Side Lobes Present');
-
-nexttile;         % Bottom-right
-plot(abs(sideAbsent));
-ylim([0, 1.5e4]);
-title('Side Lobes Absent');
 
 % Per-quadrature noise standard deviations (sigma_I = sigma_Q = sqrt(var/2))
 p.thermal_sigiq = sqrt(var(sideAbsent) / 2);
