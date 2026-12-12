@@ -76,7 +76,7 @@ end
 fprintf('Finished extracting all frames!\n');
 pause(2);
 clc;
-fprintf('Found a total of %d frames!', fIdx-1);
+fprintf('Found a total of %d frames!\n', fIdx-1);
 
 figure;
 hold on;
