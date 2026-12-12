@@ -7,7 +7,7 @@ function [tVec, data] = loadData(params)
 [data, meta] = functions.readIQslice(params.filepath);
 
 % Resample the data at sl.Fs
-tVec = (0:length(data)-1)'/meta.Fs;
+tVec = (0:length(data)-1).'/meta.Fs;
 [data, tVec] = resample(data,tVec,params.sl.Fs);
 params.Nr = length(data);
 
