@@ -31,16 +31,14 @@ lagMat = data(idxGrid);
 % Correlate over small window and take max correlation peak
 ambVals = lagMat' * LRs;
 
-
-[detVal, maxIdx] = max(abs(ambVals(:)));
-[row, col] = ind2sub(size(ambVals), maxIdx);
-
 % False alarm if any values exceed the threshold
-pfaMax = p.pfa / length(ambVals(:));
-
-detected = functions.detectSignal(detVal,Nlr,pfaMax.p);
+pfaMax = p.pfa / numel(ambVals);
+[detected] = functions.detectSignal(ambVals,pfaMax,p);
 
 if detected
+    [~, maxIdx] = max(abs(ambVals(:)));
+    [row, col] = ind2sub(size(ambVals), maxIdx);
+
     cfoEst = betaVals(col);
     frameStart = nextFrameStart + lags(row);
 else

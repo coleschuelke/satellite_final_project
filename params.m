@@ -12,8 +12,13 @@ classdef params < handle & dynamicprops
         k = 0:1023;
         kGutter = [0, 1, 1022, 1023];
         kPilots = [488:495, 528:535];
-        kLoaded = setdiff(k, kGutter);
-        kInfo = setdiff(kLoaded, kPilots);
+        kLoaded;
+        kInfo;
+
+        matLoaded;
+        matGutter;
+        matPilots;
+        matInfo;
         
     end
 
@@ -23,6 +28,14 @@ classdef params < handle & dynamicprops
             
             obj.filename = filename;
             obj.filepath = [obj.dataFolder obj.filename];
+
+            obj.kLoaded = setdiff(obj.k, obj.kGutter);
+            obj.kInfo = setdiff(obj.kLoaded, obj.kPilots);
+
+            obj.matGutter = obj.kGutter+1;
+            obj.matPilots = obj.kPilots+1;
+            obj.matLoaded = obj.kLoaded+1;
+            obj.matInfo = obj.kInfo+1;
 
         end
         

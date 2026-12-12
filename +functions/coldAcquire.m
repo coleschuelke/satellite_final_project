@@ -27,7 +27,6 @@ pfaAdjusted = p.pfa / numel(ambVals);
 [detected, thresh, Z] = functions.detectSignal(ambVals,pfaAdjusted,p);
 
 if detected
-    % This is not satisfactory
     lagVals = max(Z, [], 2);
     firstCross = find(lagVals > thresh, 1); % Leading edge of the first peak
 
@@ -38,6 +37,7 @@ if detected
 
     cfoEst = betaVals(cfoIdx);
     frameStart = firstCross+relLagIdx-1;
+    fprintf('Boom! Got it!\n');
 else
     cfoEst = NaN;
     frameStart = NaN;
