@@ -6,13 +6,14 @@ fitNoiseModels = false;
 plotFigs = false;
 
 % Initialize params
-p = params('exemplar250-257.bin');
+p = params('exemplar250-257.bin'); % Practice Data
+% p = params('starlink_ku.bin'); % Real Data
 
 % Load Data
 [tVec, data] = functions.loadData(p);
 
 %% Noise Analysis
-functions.noiseAnalysis(data, fitNoiseModels, true, p);
+functions.noiseAnalysis(data, fitNoiseModels, plotFigs, p);
 
 %% 1. Normalized Signal Power
 % functions.plotTimeDomainPower(tVec, data);
@@ -27,7 +28,7 @@ functions.noiseAnalysis(data, fitNoiseModels, true, p);
 % comuputational efficiency
 
 % Correlate with enough signal to cold acquire
-acqFrames = 5; % Frames worth of data
+acqFrames = 7; % Frames worth of data
 betaVals = -2e-5:1e-6:2e-5;
 
 fMax = 25;
@@ -38,7 +39,7 @@ fprintf('Looking for signal!\n');
 
 % For now we will just try to get symbols off the first frame
 % Extract the frame from the data 
-frameData = functions.extractFrame(data, frameStart, p); % 32 is a buffer to make sure that we get the whole signal in case of negative doppler
+frameData = functions.extractFrame(data, frameStart, p);
 % Okay because there is a frame guard interval of ~ 1500 samples at the end of each frame
 % Resample and correct for cfo 
 compensatedFrame = functions.coarseCompensateDoppler(frameData, cfoEst, p);
@@ -50,7 +51,9 @@ frames(1, :, :) = syms;
 % Repeatedly search for and acquire subsequent transmitted frames
 
 currentFrameStart = frameStart;
-fIdx = 4;
+frameStarts = zeros(1, fMax);
+frameStarts(1) = frameStart;
+fIdx = 2;
 while ~isnan(currentFrameStart)
     fprintf('Acquiring another frame!\n');
     [detected, currentFrameStart, cfoEst] = functions.acqNextFrame(data,currentFrameStart,cfoEst,p);
@@ -64,6 +67,7 @@ while ~isnan(currentFrameStart)
         currentCompensatedFrame = functions.coarseCompensateDoppler(currentFrameData, cfoEst, p);
         currentSyms = functions.sliceFrame(currentCompensatedFrame, p);
         frames(fIdx, :, :) = currentSyms;
+        frameStarts(fIdx) = currentFrameStart;
         fIdx = fIdx+1;
     else
         fprintf('Frame not found. Checking next slot.\n')
@@ -72,9 +76,16 @@ end
 fprintf('Finished extracting all frames!\n');
 pause(2);
 clc;
+fprintf('Found a total of %d frames!', fIdx-1);
+
+figure;
+hold on;
+plot(abs(data));
+xline(frameStarts);
+
 
 % Demod the symbols on a given frame
-frameIdx = 1;
+frameIdx = 3;
 YiMat = functions.demodSymbols(squeeze(frames(frameIdx, :, :)), p);
 % Equalize the symbols
 [YiMat, tau1] = functions.eqFrame(YiMat,plotFigs,p);
@@ -84,6 +95,8 @@ YiMat = functions.demodSymbols(squeeze(frames(frameIdx, :, :)), p);
 YiMat = YiMat(:, 1:p.sl.Nosympf);
 % Modulation Detection
 modSchemes = functions.detectMod(YiMat, p);
+% Hard demod
+X_hat = functions.hardDemod(YiMat, modSchemes, p);
 
 if playDemod
     functions.plotSyms(YiMat,tau,phi,modSchemes,p);

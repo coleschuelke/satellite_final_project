@@ -58,30 +58,7 @@ if plotCFO
 end
 
 if plotAmb
-    dsFactor = 50;
-    nBins = floor(nfft / dsFactor);
-    
-    % Max-pool along dimension 1 (lags), yielding [nBins x length(betaVals)]
-    Z_ds = squeeze(max(reshape(Z(1:nBins*dsFactor, :), dsFactor, nBins, []), [], 1));
-    lags = ((0:nBins-1) * dsFactor + dsFactor/2) / p.sl.Fs;
-
-    Z_dB = 10*log10(max(Z_ds, eps));
-    thresh_dB = 10*log10(thresh);
-    
-    % Keep Delay on X-axis and Beta on Y-axis (transpose Z_ds to match)
-    [X, Y] = meshgrid(lags, betaVals);
-    figure;
-    surf(X, Y, Z_dB.', 'EdgeColor', 'none');
-    hold on;
-    % Horizontal threshold plane
-    patch([lags(1) lags(end) lags(end) lags(1)], ...
-          [betaVals(1) betaVals(1) betaVals(end) betaVals(end)], ...
-          thresh_dB * ones(1, 4), ...
-          'r', 'FaceAlpha', 0.3, 'EdgeColor', 'none');
-    view(2); colorbar;
-    xlabel('Delay / Lag (s)'); ylabel('\beta'); zlabel('Correlation Magnitude');
-    zlim([-20 50])
-    legend('Ambiguity Surface', sprintf('Threshold (%.1f dB)', thresh_dB));
+    functions.plotAmbSurf(Z, betaVals, thresh, p);
 end
 
 end

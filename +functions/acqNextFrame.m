@@ -33,7 +33,7 @@ ambVals = lagMat' * LRs;
 
 % False alarm if any values exceed the threshold
 pfaMax = p.pfa / numel(ambVals);
-[detected] = functions.detectSignal(ambVals,pfaMax,p);
+[detected, thresh, Z] = functions.detectSignal(ambVals,pfaMax,p);
 
 if detected
     [~, maxIdx] = max(abs(ambVals(:)));
@@ -41,6 +41,7 @@ if detected
 
     cfoEst = betaVals(col);
     frameStart = nextFrameStart + lags(row);
+    % functions.plotAmbSurf(Z, betaVals, thresh, p, lags)
 else
     % No frame, so just move on
     cfoEst = lastCFO;

@@ -9,6 +9,5 @@ function [compensated] = coarseCompensateDoppler(data, beta, p)
   resampled = interp1(tVec, data, tVec_sfo, 'spline');
 
   % Complex Exponential (CFO Correction)
-  tVec_cfo = tVec(1:p.sl.Nspf);
-  compensated = resampled .* exp(1j * 2 * pi * beta * p.Fchannel * tVec_cfo);
+  compensated = resampled .* exp(1j * 2 * pi * beta * p.Fchannel * tVec_sfo);
 end
