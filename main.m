@@ -23,36 +23,29 @@ functions.noiseAnalysis(data, fitNoiseModels, plotFigs, p);
 
 
 %% 4. Frame-by-Frame Acquisition
-% First, plot coarse acquisition ambuiguity function for a single frame
-% For coarse acquisition we will ignore signal spreading effects of CFO for
-% comuputational efficiency
 
 % Correlate with enough signal to cold acquire
 acqFrames = 7; % Frames worth of data
 betaVals = -2e-5:1e-6:2e-5;
-
 fMax = 25;
-frames = zeros(fMax, p.sl.N+p.sl.Ng, p.sl.Nsympf);
+
+framesTD = zeros(fMax, p.sl.N+p.sl.Ng, p.sl.Nsympf);
+frameStarts = zeros(1, fMax);
+
 
 fprintf('Looking for signal!\n');
 [detected, frameStart, cfoEst] = functions.coldAcquire(data, acqFrames, betaVals, p, plotFigs, plotFigs);
-
-% For now we will just try to get symbols off the first frame
+frameStarts(1) = frameStart;
 % Extract the frame from the data 
 frameData = functions.extractFrame(data, frameStart, p);
-% Okay because there is a frame guard interval of ~ 1500 samples at the end of each frame
-% Resample and correct for cfo 
+% Correct for cfo 
 compensatedFrame = functions.coarseCompensateDoppler(frameData, cfoEst, p);
 % Chunk into symbols 
-syms = functions.sliceFrame(compensatedFrame, p);
-frames(1, :, :) = syms;
-
+symsTK = functions.sliceFrame(compensatedFrame, p);
+framesTD(1, :, :) = symsTK;
 
 % Repeatedly search for and acquire subsequent transmitted frames
-
 currentFrameStart = frameStart;
-frameStarts = zeros(1, fMax);
-frameStarts(1) = frameStart;
 fIdx = 2;
 while ~isnan(currentFrameStart)
     fprintf('Acquiring another frame!\n');
@@ -66,48 +59,62 @@ while ~isnan(currentFrameStart)
         end
         currentCompensatedFrame = functions.coarseCompensateDoppler(currentFrameData, cfoEst, p);
         currentSyms = functions.sliceFrame(currentCompensatedFrame, p);
-        frames(fIdx, :, :) = currentSyms;
+        framesTD(fIdx, :, :) = currentSyms;
         frameStarts(fIdx) = currentFrameStart;
         fIdx = fIdx+1;
     else
         fprintf('Frame not found. Checking next slot.\n')
     end
 end
+nFramesFound = fIdx-1;
 fprintf('Finished extracting all frames!\n');
 pause(2);
 clc;
-fprintf('Found a total of %d frames!\n', fIdx-1);
+fprintf('Found a total of %d frames!\n', nFramesFound);
 
 figure;
 hold on;
 plot(abs(data));
-xline(frameStarts);
+xline(frameStarts, 'g');
+xline(frameStarts+p.sl.Nspf, 'r');
 
+fprintf('Demodulating each frame! Please hold.\n')
+numQPSK = zeros(1, nFramesFound);
+symDemod = zeros(nFramesFound, p.sl.N, p.sl.Nosympf);
+symData = zeros(nFramesFound, p.sl.N, p.sl.Nosympf);
+tauData = zeros(nFramesFound, p.sl.Nosympf);
+phiData = zeros(nFramesFound, p.sl.Nosympf);
+labels = ["PSS", "QPSK", "4QAM", "16QAM", "32QAM"];
+modData = categorical( strings(nFramesFound, p.sl.Nosympf), labels, 'Ordinal', true );
+for frame=1:nFramesFound
+    YiMat = functions.demodSymbols(squeeze(framesTD(frame, :, :)), p);
+    % Equalize the symbols
+    [YiMat, tau1] = functions.eqFrame(YiMat,plotFigs,p);
+    % Fine synchronization with the edge pilots
+    [YiMat, tau, phi] = functions.syncSymbols(YiMat, tau1, p);
+    % Drop the guard interval
+    YiMat = YiMat(:, 1:p.sl.Nosympf);
+    % Modulation Detection
+    modSchemes = functions.detectMod(YiMat, p);
+    % Hard demod
+    X_hat = functions.hardDemod(YiMat, modSchemes, p);
 
-% Demod the symbols on a given frame
-frameIdx = 3;
-YiMat = functions.demodSymbols(squeeze(frames(frameIdx, :, :)), p);
-% Equalize the symbols
-[YiMat, tau1] = functions.eqFrame(YiMat,plotFigs,p);
-% Fine synchronization with the edge pilots
-[YiMat, tau, phi] = functions.syncSymbols(YiMat, tau1, p);
-% Drop the guard interval
-YiMat = YiMat(:, 1:p.sl.Nosympf);
-% Modulation Detection
-modSchemes = functions.detectMod(YiMat, p);
-% Hard demod
-X_hat = functions.hardDemod(YiMat, modSchemes, p);
-
-if playDemod
-    functions.plotSyms(YiMat,tau,phi,modSchemes,p);
+    % Store
+    symData(frame, :, :) = YiMat;
+    symDemod(frame, :, :) = X_hat;
+    tauData(frame, :) = tau;
+    phiData(frame, :) = phi;
+    modData(frame, :) = modSchemes;
+    numQPSK(frame) = nnz(modSchemes == 'QPSK');
 end
 
+[nQPSK, qpskFrameIdx] = max(numQPSK);
+fprintf('Done!\nAnd here is the exemplary frame with the most QPSK!\n');
+fprintf('Frame %d with %d QPSK symbols.', qpskFrameIdx, nQPSK);
 
-% Repeat for all present frames 
-%% 5. Estimate complex noise values
+qpskFrame = squeeze(symData(qpskFrameIdx, :, :));
 
-%% 6. Signal Detection
+if playDemod
+    functions.plotSyms(qpskFrame,tauData(qpskFrameIdx, :),phiData(qpskFrameIdx, :),modData(qpskFrameIdx, :),p); % TODO: save and update mod values for each frame
+end
 
-%% 8. Identify QPSK Symbols
-
-%% 9. Estimate QPSK Symbols
