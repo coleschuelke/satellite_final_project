@@ -22,7 +22,7 @@ constMap = { ...
     "16QAM", C_16qam; ...
     "32QAM", C_32qam};
 
-X_hat = zeros(p.sl.N, p.sl.Nsympf);
+X_hat = zeros(p.sl.N, p.sl.Nosympf);
 
 % 2. Hard-decode non-pilot data subcarriers (cols 2:end) by detected modulation
 for m = 1:size(constMap, 1)
@@ -43,7 +43,7 @@ end
 %    - Col 2 (SSS): QPSK across all loaded subcarriers (no edge pilots on SSS)
 %    - Cols 3:end: edge pilots are always 4QAM regardless of symbol modulation
 X_hat(p.matPilots, 2)     = nearestPoint(syncSyms(p.matPilots, 2), C_qpsk);
-X_hat(p.matPilots, 3:end-1) = nearestPoint(syncSyms(p.matPilots, 3:end), C_4qam);
+X_hat(p.matPilots, 3:end) = nearestPoint(syncSyms(p.matPilots, 3:end), C_4qam);
 
 end
 
