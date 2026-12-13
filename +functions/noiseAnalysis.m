@@ -67,7 +67,10 @@ if plotFigs
     title('Signal Absent');
 end
 
-% Extract complete background noise estimates 
+% Extract dominant frame power
+nDomFrames = length(sigPresent) / p.sl.Nspf;
+framePower = sum(abs(sigPresent).^2) / nDomFrames;
+p.domFramePower = framePower;
 
 % Remove sidelobe correlations
 % Find rough beginnings of dominant signal frames

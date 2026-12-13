@@ -3,11 +3,11 @@ clear variables; close all; clc;
 % Setup
 playDemod = true;
 fitNoiseModels = false;
-plotFigs = false;
+plotFigs = true;
 
 % Initialize params
-p = params('exemplar250-257.bin'); % Practice Data
-% p = params('starlink_ku.bin'); % Real Data
+% p = params('exemplar250-257.bin'); % Practice Data
+p = params('starlink_ku.bin'); % Real Data
 
 % Load Data
 [tVec, data] = functions.loadData(p);
@@ -25,7 +25,7 @@ functions.noiseAnalysis(data, fitNoiseModels, plotFigs, p);
 %% 4. Frame-by-Frame Acquisition
 
 % Correlate with enough signal to cold acquire
-acqFrames = 7; % Frames worth of data
+acqFrames = 5; % Frames worth of data
 betaVals = -2e-5:1e-6:2e-5;
 fMax = 25;
 
@@ -47,8 +47,8 @@ framesTD(1, :, :) = symsTK;
 % Repeatedly search for and acquire subsequent transmitted frames
 currentFrameStart = frameStart;
 fIdx = 2;
+fprintf('Acquiring the rest of the frames!\n');
 while ~isnan(currentFrameStart)
-    fprintf('Acquiring another frame!\n');
     [detected, currentFrameStart, cfoEst] = functions.acqNextFrame(data,currentFrameStart,cfoEst,p);
 
     if detected
@@ -57,13 +57,18 @@ while ~isnan(currentFrameStart)
         if ~fullFrame
             continue
         end
+        dom = functions.detectDominant(currentFrameData, p);
+        if ~dom
+            fprintf('Ah shoot it was a sidelobe. Skipping.\n');
+            continue;
+        end
         currentCompensatedFrame = functions.coarseCompensateDoppler(currentFrameData, cfoEst, p);
         currentSyms = functions.sliceFrame(currentCompensatedFrame, p);
         framesTD(fIdx, :, :) = currentSyms;
         frameStarts(fIdx) = currentFrameStart;
         fIdx = fIdx+1;
     else
-        fprintf('Frame not found. Checking next slot.\n')
+        fprintf('No frame found. Checking next slot.\n')
     end
 end
 nFramesFound = fIdx-1;
@@ -72,11 +77,9 @@ pause(2);
 clc;
 fprintf('Found a total of %d frames!\n', nFramesFound);
 
-figure;
-hold on;
-plot(abs(data));
-xline(frameStarts, 'g');
-xline(frameStarts+p.sl.Nspf, 'r');
+if plotFigs
+    functions.plotExtractions(data, frameStarts, p);
+end
 
 fprintf('Demodulating each frame! Please hold.\n')
 numQPSK = zeros(1, nFramesFound);
@@ -89,7 +92,7 @@ modData = categorical( strings(nFramesFound, p.sl.Nosympf), labels, 'Ordinal', t
 for frame=1:nFramesFound
     YiMat = functions.demodSymbols(squeeze(framesTD(frame, :, :)), p);
     % Equalize the symbols
-    [YiMat, tau1] = functions.eqFrame(YiMat,plotFigs,p);
+    [YiMat, tau1] = functions.eqFrame(YiMat,false,p);
     % Fine synchronization with the edge pilots
     [YiMat, tau, phi] = functions.syncSymbols(YiMat, tau1, p);
     % Drop the guard interval
@@ -110,7 +113,7 @@ end
 
 [nQPSK, qpskFrameIdx] = max(numQPSK);
 fprintf('Done!\nAnd here is the exemplary frame with the most QPSK!\n');
-fprintf('Frame %d with %d QPSK symbols.', qpskFrameIdx, nQPSK);
+fprintf('Frame %d with %d QPSK symbols.\n', qpskFrameIdx, nQPSK);
 
 qpskFrame = squeeze(symData(qpskFrameIdx, :, :));
 

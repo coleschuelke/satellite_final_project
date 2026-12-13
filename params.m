@@ -8,7 +8,7 @@ classdef params < handle & dynamicprops
         ss = [functions.genPss(); functions.genSss()];
         filename;
         filepath;
-        pfa = 0.05;
+        pfa = 0.01;
         k = 0:1023;
         kGutter = [0, 1, 1022, 1023];
         kPilots = [488:495, 528:535];

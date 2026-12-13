@@ -5,7 +5,9 @@ function [detected,frameStart,cfoEst] = coldAcquire(data,nAcqFrames,betaVals,p,p
 nAcqSamps = nAcqFrames * p.sl.Nspf;
 acqData = data(1:nAcqSamps);
 
-nfft = 2^nextpow2(length(acqData)+length(p.ss)-1);
+corrLen = length(acqData)+length(p.ss)-1;
+
+nfft = 2^nextpow2(corrLen);
 ambVals = zeros(nfft, length(betaVals));
 chunkSize = 100;
 
@@ -18,6 +20,8 @@ for idx = 1:chunkSize:length(betaVals)
 
     ambVals(:, idx:endIdx) = xc;
 end
+
+ambVals = ambVals(1:corrLen, :);
 
 
 

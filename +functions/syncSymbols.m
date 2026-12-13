@@ -27,9 +27,6 @@ end
 phi = angle(sum(W_p .* exp(1j * (w * tau)), 1));
 
 % fit linear tau
-% x = 1:length(tau);
-% fit = polyfit(x, tau, 1);
-% tau = fit(2) + fit(1) * x;
 
 % Remove residual timing and phase errors
 e = exp(1j * 2 * pi * p.dk(p.k).' .* tau* p.sl.F) .* exp(-1j*phi);
