@@ -48,7 +48,7 @@ HLoaded = YLoaded ./ XLoaded; % Channel transfer function
 
 HLoadedFreq = fftshift(HLoaded); % In frequency order with no gutter
 
-H_smoothFreq = smoothdata(HLoadedFreq, 'sgolay', 'SamplePoints', sort(dkLoaded)); % Smooth the TF 
+H_smoothFreq = smoothdata(HLoadedFreq, 'sgolay', 31, 'SamplePoints', sort(dkLoaded)); % Smooth the TF 
 H_smooth = fftshift(H_smoothFreq); % Back to fft order, still no gutter
 
 H0 = (3 * H_smooth(1) + 2 * H_smooth(end)) / 5; % interpolate for H0

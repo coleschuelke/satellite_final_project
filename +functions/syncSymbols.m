@@ -3,10 +3,6 @@ function [syncSyms, tau, phi] = syncSymbols(symData, tau1, p)
 %   Detailed explanation goes here
 
 % Get just the pilots
-estPilots = symData;
-estPilots(p.matInfo, :) = 0;
-estPilots(p.matGutter, :) = 0;
-
 truePilots = functions.genPilots(p);
 
 W_p = symData(p.matPilots, 2:end) .* conj(truePilots(p.matPilots, 2:end));
@@ -29,6 +25,11 @@ end
 
 % Get the phis that follow
 phi = angle(sum(W_p .* exp(1j * (w * tau)), 1));
+
+% fit linear tau
+x = 1:length(tau);
+fit = polyfit(x, tau, 1);
+tau = fit(2) + fit(1) * x;
 
 % Remove residual timing and phase errors
 e = exp(1j * 2 * pi * p.dk(p.k).' .* tau* p.sl.F) .* exp(-1j*phi);

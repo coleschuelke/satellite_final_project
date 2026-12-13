@@ -19,7 +19,7 @@ for k=p.kPilots
     X_mik = exp(1j * pi / 2 * (s_pik + 0.5));
 
     pilots(k+1, 3:end) = X_mik;
-    pilots(k+1, 2) = Sss(k+1);clc
+    pilots(k+1, 2) = Sss(k+1);
 
 
 end

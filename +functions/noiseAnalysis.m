@@ -1,4 +1,4 @@
-function [] = noiseAnalysis(data, fitModels, plot, p)
+function [] = noiseAnalysis(data, fitModels, plotFigs, p)
 %NOISEANALYSIS Summary of this function goes here
 %   Detailed explanation goes here
 
@@ -36,7 +36,7 @@ while true
     cVec = cVec(frameEnd+1:end);
     data = data(frameEnd+1:end);
 end
-if plot
+if plotFigs
     figure;
     tiledlayout(3, 2);
     
@@ -96,7 +96,7 @@ while true
     cVec = cVec(frameEnd+1:end);
     data2 = data2(frameEnd+1:end);
 end
-if plot
+if plotFigs
     figure;
     tiledlayout(3, 2);
     
