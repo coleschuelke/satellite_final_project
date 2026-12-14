@@ -4,14 +4,14 @@ function [pilots] = genPilots(p)
 
 [~, Sss] = functions.genSss();
 
-pilots = zeros(p.sl.N, p.sl.Nsympf);
+pilots = zeros(p.sl.N, p.sl.Nosympf);
 
 for k=p.kPilots
     hex_str = get_q(k);
 
     q_pk = java.math.BigInteger(hex_str, 16);
 
-    symIdx = 2:(p.sl.Nosympf);
+    symIdx = 2:(p.sl.Nosympf-1);
     
     mask = java.math.BigInteger('3');
     s_pik = arrayfun(@(symIdx) double(q_pk.shiftRight(602-2*symIdx).and(mask).intValue()), symIdx);

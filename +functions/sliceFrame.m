@@ -3,8 +3,8 @@ function [syms] = sliceFrame(frameData, p)
 %   Detailed explanation goes here
 
 % Trim the last incomplete frame
-frameData = frameData(1:(p.sl.N+p.sl.Ng)*p.sl.Nsympf);
+frameData = frameData(1:p.fLen);
 
-syms = reshape(frameData, p.sl.N+p.sl.Ng, p.sl.Nsympf);
+syms = reshape(frameData, p.sl.N+p.sl.Ng, p.sl.Nosympf);
 
 end

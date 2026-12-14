@@ -26,8 +26,6 @@ end
 % Get the phis that follow
 phi = angle(sum(W_p .* exp(1j * (w * tau)), 1));
 
-% fit linear tau
-
 % Remove residual timing and phase errors
 e = exp(1j * 2 * pi * p.dk(p.k).' .* tau* p.sl.F) .* exp(-1j*phi);
 s = symData(:, 2:end) .* e;

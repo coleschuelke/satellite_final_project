@@ -38,7 +38,7 @@ hTitle = title(axSym, '');
 
 % --- Middle Left: tau estimate ---
 axTau = nexttile(tl);
-plot(axTau, idx, tau, 'LineWidth', 1.2);
+plot(axTau, idx, [tau(1), tau], 'LineWidth', 1.2);
 hLineTau = xline(axTau, 1, '--', 'Color', '#D95319', 'LineWidth', 1.5);
 xlim(axTau, [1, N]);
 grid(axTau, 'on');
@@ -48,7 +48,7 @@ title(axTau, 'Timing Estimate (\tau)');
 
 % --- Middle Right: phi estimate ---
 axPhi = nexttile(tl);
-plot(axPhi, idx, phi, 'LineWidth', 1.2);
+plot(axPhi, idx, [phi(1), phi], 'LineWidth', 1.2);
 hLinePhi = xline(axPhi, 1, '--', 'Color', '#D95319', 'LineWidth', 1.5);
 xlim(axPhi, [1, N]);
 grid(axPhi, 'on');

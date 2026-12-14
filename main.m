@@ -29,7 +29,7 @@ acqFrames = 5; % Frames worth of data
 betaVals = -2e-5:1e-6:2e-5;
 fMax = 25;
 
-framesTD = zeros(fMax, p.sl.N+p.sl.Ng, p.sl.Nsympf);
+framesTD = zeros(fMax, p.sl.N+p.sl.Ng, p.sl.Nosympf);
 frameStarts = zeros(1, fMax);
 
 
@@ -85,8 +85,8 @@ fprintf('Demodulating each frame! Please hold.\n')
 numQPSK = zeros(1, nFramesFound);
 symDemod = zeros(nFramesFound, p.sl.N, p.sl.Nosympf);
 symData = zeros(nFramesFound, p.sl.N, p.sl.Nosympf);
-tauData = zeros(nFramesFound, p.sl.Nosympf);
-phiData = zeros(nFramesFound, p.sl.Nosympf);
+tauData = zeros(nFramesFound, p.sl.Nosympf-1);
+phiData = zeros(nFramesFound, p.sl.Nosympf-1);
 labels = ["PSS", "QPSK", "4QAM", "16QAM", "32QAM"];
 modData = categorical( strings(nFramesFound, p.sl.Nosympf), labels, 'Ordinal', true );
 for frame=1:nFramesFound
@@ -96,7 +96,7 @@ for frame=1:nFramesFound
     % Fine synchronization with the edge pilots
     [YiMat, tau, phi] = functions.syncSymbols(YiMat, tau1, p);
     % Drop the guard interval
-    YiMat = YiMat(:, 1:p.sl.Nosympf);
+    % YiMat = YiMat(:, 1:p.sl.Nosympf);
     % Modulation Detection
     modSchemes = functions.detectMod(YiMat, p);
     % Hard demod
