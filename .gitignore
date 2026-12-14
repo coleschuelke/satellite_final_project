@@ -1,4 +1,4 @@
 *.asv
 data/
 *.mat
-figs/
+figures/

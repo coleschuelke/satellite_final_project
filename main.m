@@ -3,7 +3,7 @@ clear variables; close all; clc;
 % Setup
 playDemod = true;
 fitNoiseModels = false;
-plotFigs = true;
+plotFigs = false;
 
 % Initialize params
 % p = params('exemplar250-257.bin'); % Practice Data
@@ -16,10 +16,10 @@ p = params('starlink_ku.bin'); % Real Data
 functions.noiseAnalysis(data, fitNoiseModels, plotFigs, p);
 
 %% 1. Normalized Signal Power
-% functions.plotTimeDomainPower(tVec, data);
+functions.plotTimeDomainPower(tVec, data);
 
 %% 2. Single-Frame Power Spectrum
-% functions.plotSingleFramePSD(data, p);
+functions.plotSingleFramePSD(data, p);
 
 
 %% 4. Frame-by-Frame Acquisition
